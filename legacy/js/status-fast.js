@@ -5,6 +5,7 @@
  * גם "סמן את השאר תקין" (nav.js) רינדר הכל, ושמר רשימת שורות ישנה (עלול היה לדרוס "לא תקין" שסומן
  * אחריו) — עכשיו מחשב בזמן הלחיצה ומעדכן במקום.
  * דוח לוח ראשי: "לא תקין" משפיע על הצהרת תיקון ליקוי — שם מתבצע render אחד מושהה.
+ * גם כפתור 📝 (הערה לסעיף) רינדר את כל המסך רק כדי לפתוח תיבת טקסט (0.37 שניות) — עכשיו נפתח במקום.
  * נטען אחרי app.js ו-nav.js; לא משנה אותם.
  */
 (function () {
@@ -83,4 +84,42 @@
   renderInner = function () { clearTimeout(lazyTimer); var r = orig.apply(this, arguments); try { setTimeout(wireBulkBars, 0); } catch (e) { /* */ } return r; };
   // nav.js מוסיף את הפסים אחרי render (MutationObserver) — מחברים גם כשהם נוספים
   try { new MutationObserver(function () { wireBulkBars(); }).observe(document.getElementById('app'), { childList: true, subtree: true }); } catch (e) { /* */ }
+
+  // ---------- 📝 הערה לסעיף — פתיחה/סגירה במקום ----------
+  function noteBoxFor(row, key) {
+    var el = row.nextElementSibling;
+    while (el && el.classList && (el.classList.contains('item-photo-thumbs') || el.classList.contains('item-note-box'))) {
+      if (el.classList.contains('item-note-box')) { var t = el.querySelector('textarea[data-itemnotepath]'); if (t && t.getAttribute('data-itemnotepath') === key) return el; }
+      el = el.nextElementSibling;
+    }
+    return null;
+  }
+  function wireNoteTextarea(ta, btn) {
+    if (ta.__shkFast) return; ta.__shkFast = true;
+    ta.addEventListener('input', function () {
+      var key = ta.getAttribute('data-itemnotepath');
+      if (ta.value.trim()) state.itemNotes[key] = ta.value; else delete state.itemNotes[key];
+      scheduleSave();
+      if (btn) { var has = !!ta.value.trim(); btn.textContent = '📝' + (has ? ' •' : ''); btn.classList.toggle('has-photos', has); }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('[data-itemnotebtn]');
+    var row = btn && btn.closest('#app .item-row'); if (!row) return;
+    if (typeof expandedItemNotes === 'undefined' || !state.itemNotes) return;
+    var key = btn.getAttribute('data-itemnotebtn');
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (expandedItemNotes.has(key)) expandedItemNotes.delete(key); else expandedItemNotes.add(key);
+    var shouldOpen = expandedItemNotes.has(key) || !!state.itemNotes[key];
+    var box = noteBoxFor(row, key);
+    if (shouldOpen && !box) {
+      box = document.createElement('div'); box.className = 'item-note-box';
+      var ta = document.createElement('textarea'); ta.setAttribute('data-itemnotepath', key); ta.placeholder = 'הערה לסעיף זה...'; ta.value = state.itemNotes[key] || '';
+      box.appendChild(ta);
+      var after = row; while (after.nextElementSibling && after.nextElementSibling.classList.contains('item-photo-thumbs')) after = after.nextElementSibling;
+      after.insertAdjacentElement('afterend', box);
+      wireNoteTextarea(ta, btn); try { ta.focus({ preventScroll: true }); } catch (er) { ta.focus(); }
+    } else if (!shouldOpen && box) { box.remove(); }
+    else if (box) { var t2 = box.querySelector('textarea'); if (t2) t2.focus(); }
+  }, true);
 })();
