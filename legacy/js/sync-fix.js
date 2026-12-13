@@ -127,8 +127,7 @@
   function refreshDraftsIfOpen() {
     try { if (activeTab === 'drafts') loadCloudDraftsIfNeeded(true); } catch (e) { /* */ }
   }
-  var draftsBtn = document.getElementById('tabDrafts');
-  if (draftsBtn) draftsBtn.addEventListener('click', function () { setTimeout(function () { try { loadCloudDraftsIfNeeded(true); } catch (e) { /* */ } }, 0); });
+  // רענון בכל כניסה למסך הטיוטות — מטופל ב-hotfix-drafts (רשימה קלה) שכבר בפרודקשן; כאן רק בחזרה לאפליקציה.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { refreshDraftsIfOpen(); rescueStuck(); } });
   window.addEventListener('online', function () { refreshDraftsIfOpen(); rescueStuck(); });
 })();

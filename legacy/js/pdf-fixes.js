@@ -164,6 +164,16 @@
   var NO_FILL = ['hc-summary', 'sp-stor-table', 'sp-ac-table', 'general-photos', 'inspector-license', 'soil-signature', 'dc-signatures', 'flex-signature'];
   function unitsOf(html) {
     var d = window.__shkMD(); var tmp = d.createElement('div'); tmp.innerHTML = html;
+    // רשת כרטיסים (display:grid, למשל תאי מתח גבוה) — מפוצלת לשורות; כל שורה יחידה שלמה
+    Array.prototype.slice.call(tmp.children).forEach(function (n) {
+      var st = n.getAttribute && n.getAttribute('style') || '';
+      if (n.tagName !== 'DIV' || !/display\s*:\s*grid/i.test(st) || n.children.length < 3) return;
+      var m = /repeat\(\s*(\d+)/.exec(st), cols = m ? +m[1] : ((/grid-template-columns\s*:\s*([^;]+)/i.exec(st) || [, '1fr 1fr'])[1].trim().split(/\s+/).length);
+      if (!cols || cols < 1) cols = 2;
+      var kids = Array.prototype.slice.call(n.children), frag = d.createDocumentFragment();
+      for (var k = 0; k < kids.length; k += cols) { var row = n.cloneNode(false); kids.slice(k, k + cols).forEach(function (c) { row.appendChild(c); }); frag.appendChild(row); }
+      n.replaceWith(frag);
+    });
     var nodes = Array.prototype.slice.call(tmp.children), units = [], cur = '';
     nodes.forEach(function (n) {
       // פסקת הערה (P) קצרה אחרי טבלה נשארת צמודה אליה

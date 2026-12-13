@@ -4,10 +4,9 @@
  *       • הלקוח מקושר ל-Fireberry → "לקשר את הדוח ללקוח X ב-Fireberry?" (כן/לא)
  *       • הלקוח לא מקושר → "לחפש אותו ב-Fireberry ולקשר?" → נפתחת חלונית החיפוש עם השם.
  *     עד עכשיו הקישור קרה בשקט (בלי לשאול) או רק דרך כפתור נפרד.
- *  2. בסיום ("Fireberry" בתצוגה המקדימה) — דוח מקושר נשמר אצל הלקוח ב-Fireberry כשני קבצים:
- *     PDF של הדוח + קובץ הדוח המלא של התוכנה (JSON, אותו קובץ כמו הגיבוי — אפשר לפתוח ממנו את הדוח).
- *     קודם נשלח רק JSON חלקי (פרטי עמוד השער).
- * נטען אחרי app.js; לא משנה את app.js. אותה פונקציית ענן fireberry-sync-report (אין שינוי בשרת).
+ *  2. השמירה עצמה ב-Fireberry (PDF + JSON מלא, R1/R2, זימון) — בקבצי hotfix-fb*.js שכבר בפרודקשן;
+ *     הקובץ הזה לא נוגע בה.
+ * נטען אחרי app.js ו-hotfix-fb*; לא משנה אותם.
  */
 (function () {
   'use strict';
@@ -73,71 +72,7 @@
 
   // דוח שקושר ללקוח דרך החלונית (מסלול "לא מקושר → חיפוש") — גם הוא נשמר אצל הלקוח
 
-  // ---------- סיום: ברירת מחדל = לשמור אצל הלקוח PDF + קובץ הדוח ----------
-  var origOpen = openFireberryFinalizeModal;
-  openFireberryFinalizeModal = function () {
-    try {
-      if (state.meta.fireberryClientId && state.meta.fireberrySaveFiles !== false) {
-        fireberrySyncEnabled = true; fireberrySaveToClient = true; fireberryBackupJsonOpt = true;
-      }
-    } catch (e) { /* */ }
-    return origOpen.apply(this, arguments);
-  };
-
-  // אותה פונקציה כמו ב-app.js, בהבדל אחד: jsonContent = קובץ הדוח המלא (כמו בגיבוי), לא רק פרטי השער.
-  executeFireberrySync = async function () {
-    if (!fireberrySyncEnabled) { return; }
-    fireberrySyncing = true; fireberrySyncResult = null; render();
-    try {
-      var clientId = await resolveFireberryClientId();
-      if (!clientId) { fireberrySyncResult = { status: 'failed', errors: { client: fireberryClientResolveError || 'לא ניתן לזהות לקוח' } }; return; }
-      var pdfBase64 = await buildReportPdfBase64();
-      var filename = buildReportFilename();
-      var jsonContent = null;
-      if (fireberryBackupJsonOpt) {
-        jsonContent = JSON.stringify(sanitizeStateForLocalSave(state), null, 2);
-      }
-      var token = await getFireberrySessionToken();
-      if (!token) { fireberrySyncResult = { status: 'failed', errors: { client: 'לא מחובר' } }; return; }
-      var resp = await fetch(state.settings.supabaseUrl + '/functions/v1/fireberry-sync-report', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fireberryClientId: clientId,
-          fireberryMeetingId: fireberryLinkToMeeting ? fireberrySelectedMeetingId : '',
-          pdfBase64: pdfBase64, pdfFilename: filename + '.pdf',
-          jsonContent: jsonContent, jsonFilename: filename + '_קובץ-דוח.json',
-          saveToClient: fireberrySaveToClient,
-          linkToMeeting: fireberryLinkToMeeting,
-          attachPdfToMeeting: fireberryAttachPdfToMeeting,
-          backupJson: fireberryBackupJsonOpt,
-          alreadySynced: {
-            client: !!state.meta.fireberryClientFileSynced,
-            meeting: !!state.meta.fireberryMeetingFileSynced,
-            json: !!state.meta.fireberryJsonSynced
-          }
-        })
-      });
-      var body = await resp.json();
-      if (!resp.ok || body.error) { fireberrySyncResult = { status: 'failed', errors: { client: body.error || ('שגיאה (' + resp.status + ')') } }; return; }
-      state.meta.fireberryClientFileSynced = !!body.clientFileSynced;
-      state.meta.fireberryMeetingFileSynced = !!body.meetingFileSynced;
-      state.meta.fireberryJsonSynced = !!body.jsonSynced;
-      state.meta.fireberrySyncStatus = body.status;
-      state.meta.fireberryLastError = JSON.stringify(body.errors || {});
-      if (fireberryLinkToMeeting && fireberrySelectedMeetingId) {
-        var mt = fireberryMeetingsFound.find(function (x) { return x.fireberryMeetingId === fireberrySelectedMeetingId; });
-        state.meta.fireberryMeetingId = fireberrySelectedMeetingId;
-        if (mt) { state.meta.fireberryMeetingSubject = mt.subject; state.meta.fireberryMeetingStart = mt.start; state.meta.fireberryMeetingEnd = mt.end; }
-      }
-      scheduleSave();
-      fireberrySyncResult = body;
-      if (body.clientFileSynced && body.jsonSynced) showToast('נשמר ב-Fireberry אצל הלקוח: PDF + קובץ הדוח ✓');
-    } catch (err) {
-      fireberrySyncResult = { status: 'failed', errors: { client: err && err.message ? err.message : String(err) } };
-    } finally {
-      fireberrySyncing = false; render();
-      renderFireberryFinalizeModalBody();
-    }
-  };
+  // סיום ושליחה (PDF + JSON בכרטיס הלקוח, גרסאות R1/R2, זימון ביומן) — מטופל ב-hotfix-fb / fb4 / fb5
+  // שכבר בפרודקשן. כאן לא מחליפים את executeFireberrySync (גרסה קודמת של הקובץ החליפה אותה ודרסה את
+  // התיקונים האלה, ושלחה JSON כפול).
 })();
