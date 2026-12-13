@@ -2,7 +2,7 @@
 
 ## סנכרון עם הפרודקשן (13.12.2026)
 בפרודקשן נוספו בסשן אחר 25 קבצי תיקון (`js/hotfix-*.js`) שנטענים דרך `js/nav.js` (טוען את `nav-main.js` —
-nav.js המקורי — ואחריו את התיקונים). הקבצים הועתקו לכאן כמו שהם (SHA1 זהה לפריסה dpl_9fd1rjH9XrZ5jMeFdfTq56MJRWhE).
+nav.js המקורי — ואחריו את התיקונים). הקבצים הועתקו לכאן כמו שהם (SHA1 זהה לפריסה dpl_FbuYKYuJinvWSfprna6ajbdjvQpa — כולל hotfix-ui ו-hotfix-version, build 2.2.554). בפריסה מכאן: להוסיף רשומה ל-HISTORY ב-hotfix-version.js ולעדכן build ב-version.json, כדי שהמכשירים יציגו "גרסה חדשה זמינה".
 סדר הטעינה: `app.js` → `pdf-fixes.js` (חייב לפני תיקוני הפרודקשן — הוא מתקן את מנוע העימוד המקורי) →
 `nav.js` (+ nav-main + hotfix-*) → שאר הקבצים שלנו.
 כפילויות שהוסרו בצד שלנו: `fireberry-link.js` לא מחליף יותר את סנכרון Fireberry (מטופל ב-hotfix-fb/fb4/fb5);
