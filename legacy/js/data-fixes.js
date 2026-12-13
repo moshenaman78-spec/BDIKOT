@@ -10,6 +10,12 @@
  *     ניסה לטעון אותם שוב ושוב (עשרות בקשות שנדחו בשניות — נראה ביומני השרת 13.12 12:17).
  *     תיקון: קישור שפג (או עומד לפוג) מוחלף בקישור חדש — בפתיחה, בחזרה לאפליקציה, כל 10 דקות,
  *     לפני כל הדפסה/PDF, ומיד אם תמונה כזו נכשלה בטעינה.
+ *  4. כתיבה לכתובת לא נכונה: כשהמסך מתרנדר בזמן שהסמן בתוך שדה, הדפדפן מפעיל "change"/"blur" על
+ *     השדה הישן ברגע שהוא יוצא מהמסך, והאפליקציה כתבה את ערכו לכתובת (נתיב) הישנה שלו. אם בינתיים
+ *     שורה נמחקה/הוזזה — הנתיב מצביע על שורה אחרת (דריסת הערות של השורה הבאה) או לא קיים (קריסה
+ *     "Cannot set properties of undefined" — נתפס בבדיקת האינטראקציה בדוח עמדת טעינה).
+ *     תיקון: כתיבה מאירוע של שדה שכבר יצא מהמסך — מתעלמים (הערך כבר נשמר בזמן ההקלדה); נתיב שלא
+ *     קיים — לא קורס.
  * נטען אחרי app.js; לא משנה את app.js.
  */
 (function () {
@@ -90,5 +96,25 @@
   if (typeof ensureSettingsImagesAreBase64 === 'function') {
     var origEns = ensureSettingsImagesAreBase64;
     ensureSettingsImagesAreBase64 = async function () { try { await refreshCompanyImages(false); } catch (e) { /* */ } return origEns.apply(this, arguments); };
+  }
+
+  // ---------- 4. כתיבה בטוחה מאירועי שדות ----------
+  var rendering = false;
+  if (typeof renderInner === 'function') {
+    var origRI = renderInner;
+    renderInner = function () { rendering = true; try { return origRI.apply(this, arguments); } finally { rendering = false; } };
+  }
+  if (typeof setDeep === 'function') {
+    var origSetDeep = setDeep;
+    setDeep = function (obj, path, value) {
+      try {
+        var ev = window.event;
+        if (ev && /^(change|blur|focusout|input)$/.test(ev.type) && ev.target && ev.target.nodeType === 1 && (rendering || ev.target.isConnected === false)) return; // שדה שיוצא מהמסך בזמן רינדור
+        var parts = String(path).split('.'), cur = obj;
+        for (var i = 0; i < parts.length - 1; i++) { cur = cur == null ? cur : cur[parts[i]]; }
+        if (cur == null || typeof cur !== 'object') return; // הנתיב כבר לא קיים (שורה נמחקה) — לא כותבים ולא קורסים
+      } catch (e) { /* */ }
+      return origSetDeep.apply(this, arguments);
+    };
   }
 })();
