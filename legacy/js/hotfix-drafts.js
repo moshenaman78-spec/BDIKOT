@@ -54,7 +54,7 @@
       if(typeof cloudDrafts === 'undefined' || cloudDrafts !== null) return;
       var s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if(!s || !Array.isArray(s.rows)) return;
-      if(s.user && cloudCurrentUser && cloudCurrentUser.id && s.user !== cloudCurrentUser.id) return;
+      if(!cloudCurrentUser || !cloudCurrentUser.id || s.user !== cloudCurrentUser.id) return;
       var arr = s.rows.slice(); arr.__snap = true;
       cloudDrafts = arr;
     } catch(e){}

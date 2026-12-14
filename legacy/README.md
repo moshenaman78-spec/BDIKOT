@@ -2,11 +2,12 @@
 
 ## סנכרון עם הפרודקשן (13.12.2026)
 בפרודקשן נוספו בסשן אחר 25 קבצי תיקון (`js/hotfix-*.js`) שנטענים דרך `js/nav.js` (טוען את `nav-main.js` —
-nav.js המקורי — ואחריו את התיקונים). הקבצים הועתקו לכאן כמו שהם (SHA1 זהה לפריסה dpl_FbuYKYuJinvWSfprna6ajbdjvQpa — כולל hotfix-ui ו-hotfix-version, build 2.2.554). בפריסה מכאן: להוסיף רשומה ל-HISTORY ב-hotfix-version.js ולעדכן build ב-version.json, כדי שהמכשירים יציגו "גרסה חדשה זמינה".
+nav.js המקורי — ואחריו את התיקונים). הקבצים הועתקו לכאן כמו שהם (SHA1 זהה לפריסה dpl_FbuYKYuJinvWSfprna6ajbdjvQpa — כולל hotfix-ui, hotfix-version, hotfix-roles, hotfix-meeting, hotfix-aielec, hotfix-photodefect — עד build 2.2.559, פריסה dpl_D5nmAdcbcm4esbKKc3CkzXfFXF8e). בפריסה מכאן: להוסיף רשומה ל-HISTORY ב-hotfix-version.js ולעדכן build ב-version.json, כדי שהמכשירים יציגו "גרסה חדשה זמינה".
 סדר הטעינה: `app.js` → `pdf-fixes.js` (חייב לפני תיקוני הפרודקשן — הוא מתקן את מנוע העימוד המקורי) →
 `nav.js` (+ nav-main + hotfix-*) → שאר הקבצים שלנו.
 כפילויות שהוסרו בצד שלנו: `fireberry-link.js` לא מחליף יותר את סנכרון Fireberry (מטופל ב-hotfix-fb/fb4/fb5);
 `sync-fix.js` לא מרענן את רשימת הטיוטות בלחיצה (מטופל ב-hotfix-drafts).
+**שינוי שלנו בקובץ פרודקשן:** `hotfix-meeting.js` (v=2 ב-nav.js) — זימון בדיעבד: אפשר תאריך/שעה שעברו (עד 60 יום), משך "עד עכשיו", הודעה ברורה בחלון האישור. אם הסשן האחר משנה את הקובץ הזה — למזג ידנית.
 **לפני כל פריסה מכאן — לבדוק שאין בפרודקשן תיקונים חדשים יותר, ולהעתיק אותם לכאן.**
 
 עותק מדויק של קבצי הפרודקשן (נבדק לפי SHA1 מול הפריסה dpl_GUramZ11349CH4AbAg62HHxMsJ9e),
